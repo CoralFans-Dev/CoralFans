@@ -20,7 +20,7 @@ platform = "win-x64"
 
 [variants."".deps]
 "github.com/LiteLDev/LeviLamina" = "26.60.*"
-"github.com/OEOTYAN/BedrockServerClientInterface": "26.60.*"
+"github.com/OEOTYAN/BedrockServerClientInterface" = "26.60.*"
 
 [[variants."".assets]]
 type = "zip"
