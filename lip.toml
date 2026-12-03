@@ -7,7 +7,9 @@ name = "CoralFans"
 description = "A tech-survival assistant mod for Bedrock Version."
 tags = [
     "platform:levilamina",
-    "type:mod"
+    "type:mod",
+    "technology",
+    "utility"
 ]
 logo = "https://raw.githubusercontent.com/CoralFans-Dev/CoralFans-doc/refs/heads/main/docs/icon.png"
 
