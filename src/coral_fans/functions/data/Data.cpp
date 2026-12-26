@@ -1,8 +1,10 @@
+#include "coral_fans/functions/data/Data.h"
 #include "coral_fans/base/Utils.h"
 #include "ll/api/i18n/I18n.h"
 #include "mc/deps/core/math/Color.h"
 #include "mc/deps/nbt/CompoundTag.h"
 #include "mc/deps/nbt/Tag.h"
+#include "mc/entity/components/GainedRaidOmenAtPositionComponent.h"
 #include "mc/legacy/ActorUniqueID.h"
 #include "mc/world/actor/Actor.h"
 #include "mc/world/item/ItemStack.h"
@@ -163,6 +165,16 @@ std::pair<std::string, bool> getItemNbt(ItemStack const& item, std::string path)
         if (tag) return {tag->toSnbt(SnbtFormat::PrettyChatPrint), true};
         else return {"translate.data.error.geterror"_tr(), false};
     } else return utils::getNbtFromTag(*tag, path);
+}
+
+std::pair<std::string, bool> highlightRaidOmen(Player& player) {
+    using ll::i18n_literals::operator""_tr;
+    const auto omen = player.getEntityContext().tryGetComponent<GainedRaidOmenAtPositionComponent>();
+    if (!omen) return {"translate.data.error.noRaidOmen"_tr(player.getRealName()), false};
+
+    const BlockPos& pos = omen->mPosition;
+    utils::shortHighligntBlock(player.getDimensionId(), pos, mce::Color::GREEN(), 80);
+    return {"translate.data.info.raidOmen"_tr(player.getRealName(), pos.toString()), true};
 }
 
 void highlightBlockEntity(Player* player, int radius, int time) {

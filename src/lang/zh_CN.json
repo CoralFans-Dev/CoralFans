@@ -190,7 +190,8 @@
         "data": {
             "description": "获取方块或实体数据",
             "error": "无法获取目标",
-            "tooManyTargets": "只能选择一个实体"
+            "tooManyTargets": "只能选择一个实体",
+            "tooManyPlayers": "只能选择一个玩家"
         },
         "cfhud": {
             "description": "设置HUD显示信息",
@@ -532,6 +533,7 @@
             "info": {
                 "block": "- §b位置: §a{}§r\n- §b名称: §a{}§r\n- §b类型名: §a{}§r\n- §bID: §a{}§r\n- §bRuntimeID: §a{}§r\n- §b变种值: §a{}§r\n- §bCanInstanceTick: §a{}§r\n- §bHasBlockEntity: §a{}§r\n- §b比较器输出: §a{}§r\n",
                 "entity": "- §bNameTag: §a{}§r\n- §bTypeName: §a{}§r\n- §bUID: §a{}§r\n- §bPos: §a{}§r\n- §bDeltaPos: §a{}§r\n- §bAABB: §a{}§r\n- §bSurface: §a{}§r\n",
+                "raidOmen": "{} 获得袭击之兆的位置为 §a{}§r",
                 "redstone": {
                     "signal": {
                         "title": "信号: {}",
@@ -543,6 +545,7 @@
             "error": {
                 "noblockentity": "无方块实体",
                 "nullentity": "无法获取指向实体",
+                "noRaidOmen": "{} 当前没有袭击之兆的位置记录",
                 "nocircuitcomponent": "无电路元件",
                 "cannotparse": "无法解析path",
                 "notanarray": "对象不是一个array",

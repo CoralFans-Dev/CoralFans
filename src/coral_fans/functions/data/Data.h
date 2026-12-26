@@ -14,5 +14,6 @@ std::pair<std::string, bool> getEntityNbt(Actor*, std::string);
 std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension&, BlockPos&, uint64);
 std::pair<std::string, bool> getItemNbt(ItemStack const&, std::string);
 void                         highlightBlockEntity(Player*, int, int);
+std::pair<std::string, bool> highlightRaidOmen(Player&);
 
 } // namespace coral_fans::functions

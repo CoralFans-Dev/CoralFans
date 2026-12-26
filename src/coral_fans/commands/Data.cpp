@@ -20,11 +20,8 @@
 
 namespace coral_fans::commands {
 
-static Actor* getSingleTarget(
-    CommandOrigin const&               origin,
-    CommandOutput&                     output,
-    ll::command::RuntimeCommand const& self
-) {
+static Actor*
+getSingleTarget(CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const& self) {
     using ll::i18n_literals::operator""_tr;
     const auto actors = self["target"].get<ll::command::ParamKind::Actor>().results(origin);
     if (actors.size() == 1) return *actors.begin();
@@ -284,6 +281,21 @@ void registerDataCommand(config::CommandConfigStruct& config) {
                     );
                 }
             }
+        });
+
+    // player <target> raidomen
+    dataCommand.runtimeOverload()
+        .text("player")
+        .required("target", ll::command::ParamKind::Player)
+        .text("raidomen")
+        .execute([](CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const& self) {
+            using ll::i18n_literals::operator""_tr;
+            const auto players = self["target"].get<ll::command::ParamKind::Player>().results(origin);
+            if (players.empty()) return output.error("command.data.error"_tr());
+            if (players.size() > 1) return output.error("command.data.tooManyPlayers"_tr());
+            auto [message, success] = functions::highlightRaidOmen(**players.begin());
+            if (success) output.success(message);
+            else output.error(message);
         });
 }
 

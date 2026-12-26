@@ -185,7 +185,8 @@
         "data": {
             "description": "Get data of blocks and entities",
             "error": "cannot get target",
-            "tooManyTargets": "Select only one entity"
+            "tooManyTargets": "Select only one entity",
+            "tooManyPlayers": "Select only one player"
         },
         "cfhud": {
             "description": "Set HUD info",
@@ -426,6 +427,7 @@
             "info": {
                 "block": "- §bPos: §a{}§r\n- §bName: §a{}§r\n- §bTypeName: §a{}§r\n- §bID: §a{}§r\n- §bRuntimeID: §a{}§r\n- §bVariant: §a{}§r\n- §bCanInstanceTick: §a{}§r\n- §bHasBlockEntity: §a{}§r\n- §bComparatorSignal: §a{}§r\n",
                 "entity": "- §bNameTag: §a{}§r\n- §bTypeName: §a{}§r\n- §bUID: §a{}§r\n- §bPos: §a{}§r\n- §bDeltaPos: §a{}§r\n- §bAABB: §a{}§r\n- §bSurface: §a{}§r\n",
+                "raidOmen": "{} gained Raid Omen at §a{}§r",
                 "redstone": {
                     "signal": {
                         "title": "Signal: {}",
@@ -437,6 +439,7 @@
             "error": {
                 "noblockentity": "No BlockEntity",
                 "nullentity": "Entity is null",
+                "noRaidOmen": "No Raid Omen position recorded for {}",
                 "nocircuitcomponent": "No circuit component",
                 "cannotparse": "Cannot parse path",
                 "notanarray": "Not an array",
