@@ -20,6 +20,18 @@
 
 namespace coral_fans::commands {
 
+static Actor* getSingleTarget(
+    CommandOrigin const&               origin,
+    CommandOutput&                     output,
+    ll::command::RuntimeCommand const& self
+) {
+    using ll::i18n_literals::operator""_tr;
+    const auto actors = self["target"].get<ll::command::ParamKind::Actor>().results(origin);
+    if (actors.size() == 1) return *actors.begin();
+    output.error(actors.empty() ? "command.data.error"_tr() : "command.data.tooManyTargets"_tr());
+    return nullptr;
+}
+
 void registerDataCommand(config::CommandConfigStruct& config) {
     if (!config.enabled) return;
     using ll::i18n_literals::operator""_tr;
@@ -145,18 +157,26 @@ void registerDataCommand(config::CommandConfigStruct& config) {
             functions::highlightBlockEntity(player, radius, time);
         });
 
-    // entity
-    dataCommand.runtimeOverload().text("entity").execute(
-        [](CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const&) {
+    // entity [target]
+    dataCommand.runtimeOverload()
+        .text("entity")
+        .optional("target", ll::command::ParamKind::Actor)
+        .execute([](CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const& self) {
             using ll::i18n_literals::operator""_tr;
             COMMAND_CHECK_PLAYER
-            const auto& hitrst = player->traceRay(5.25f, true, false);
-            if (!hitrst) return output.error("command.data.error"_tr());
-            auto rst = functions::getEntityData(hitrst.getEntity());
+            Actor* target;
+            if (self["target"].has_value()) {
+                target = getSingleTarget(origin, output, self);
+                if (!target) return;
+            } else {
+                const auto& hitrst = player->traceRay(5.25f, true, false);
+                if (!hitrst) return output.error("command.data.error"_tr());
+                target = hitrst.getEntity();
+            }
+            auto rst = functions::getEntityData(target);
             if (rst.second) utils::segmentAndSendToPlayer(rst.first, player);
             else output.error(rst.first);
-        }
-    );
+        });
 
     // entity nbt [path]
     dataCommand.runtimeOverload()
@@ -171,6 +191,24 @@ void registerDataCommand(config::CommandConfigStruct& config) {
             const auto& hitrst = player->traceRay(5.25f, true, false);
             if (!hitrst) return output.error("command.data.error"_tr());
             auto rst = functions::getEntityNbt(hitrst.getEntity(), path);
+            if (rst.second) utils::segmentAndSendToPlayer(rst.first, player);
+            else output.error(rst.first);
+        });
+
+    // entity <target> nbt [path]
+    dataCommand.runtimeOverload()
+        .text("entity")
+        .required("target", ll::command::ParamKind::Actor)
+        .text("nbt")
+        .optional("path", ll::command::ParamKind::String)
+        .execute([](CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const& self) {
+            using ll::i18n_literals::operator""_tr;
+            COMMAND_CHECK_PLAYER
+            auto* target = getSingleTarget(origin, output, self);
+            if (!target) return;
+            std::string path;
+            if (self["path"].has_value()) path = self["path"].get<ll::command::ParamKind::String>();
+            auto rst = functions::getEntityNbt(target, path);
             if (rst.second) utils::segmentAndSendToPlayer(rst.first, player);
             else output.error(rst.first);
         });
@@ -240,7 +278,10 @@ void registerDataCommand(config::CommandConfigStruct& config) {
             for (const auto& i : actors) {
                 if (i && i->isType(ActorType::Player)) {
                     Player* pl = static_cast<Player*>(i);
-                    utils::segmentAndSendToPlayer(std::format("{} = {}", pl->getRealName(), pl->getUuid().asString()), pl);
+                    utils::segmentAndSendToPlayer(
+                        std::format("{} = {}", pl->getRealName(), pl->getUuid().asString()),
+                        pl
+                    );
                 }
             }
         });

@@ -184,7 +184,8 @@
         },
         "data": {
             "description": "Get data of blocks and entities",
-            "error": "cannot get target"
+            "error": "cannot get target",
+            "tooManyTargets": "Select only one entity"
         },
         "cfhud": {
             "description": "Set HUD info",
