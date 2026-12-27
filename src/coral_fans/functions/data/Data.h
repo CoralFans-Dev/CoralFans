@@ -11,7 +11,9 @@ std::string                  getBlockData(BlockSource&, BlockPos);
 std::pair<std::string, bool> getBlockNbt(uint64, BlockSource&, BlockPos, std::string);
 std::pair<std::string, bool> getEntityData(Actor*);
 std::pair<std::string, bool> getEntityNbt(Actor*, std::string);
-std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension&, BlockPos&, uint64);
+enum class ConnectionView { Both, From, To };
+std::pair<std::string, bool>
+showRedstoneComponentsInfo(Dimension&, BlockPos&, uint64, ConnectionView view = ConnectionView::Both);
 std::pair<std::string, bool> getItemNbt(ItemStack const&, std::string);
 void                         highlightBlockEntity(Player*, int, int);
 std::pair<std::string, bool> highlightRaidOmen(Player&);

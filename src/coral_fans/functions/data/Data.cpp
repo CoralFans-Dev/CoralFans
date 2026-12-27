@@ -21,8 +21,11 @@
 #include "mc/world/redstone/circuit/CircuitSystem.h"
 #include "mc/world/redstone/circuit/components/BaseCircuitComponent.h"
 #include "mc/world/redstone/circuit/components/CircuitComponentList.h"
+#include "mc/world/redstone/circuit/components/SidePoweredComponent.h"
 
 
+#include <algorithm>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -87,7 +90,22 @@ std::pair<std::string, bool> getEntityNbt(Actor* actor, std::string path) {
     else return utils::getNbtFromTag(*tag, path);
 }
 
-std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension& dimension, BlockPos& pos, uint64 type) {
+// Match the actual input object even if its recorded source position is stale.
+static bool referencesSource(BaseCircuitComponent const& consumer, BaseCircuitComponent const* source) {
+    auto matches = [source](CircuitComponentList const& inputs) {
+        return std::any_of(inputs.mComponents.begin(), inputs.mComponents.end(), [source](auto const& item) {
+            return item.mComponent == source;
+        });
+    };
+    if (matches(*consumer.mSources)) return true;
+    auto const kind = consumer.getCircuitComponentType();
+    if (kind == CircuitComponentType::ComparatorCapacitor || kind == CircuitComponentType::RepeaterCapacitor)
+        return matches(*static_cast<SidePoweredComponent const&>(consumer).mSideComponents);
+    return false;
+}
+
+std::pair<std::string, bool>
+showRedstoneComponentsInfo(Dimension& dimension, BlockPos& pos, uint64 type, ConnectionView view) {
     auto&              circuitSys = dimension.mCircuitSystem;
     CircuitSceneGraph& graph      = circuitSys->mSceneGraph;
     if (type == 0) {
@@ -126,7 +144,8 @@ std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension& dimension, Bl
         };
     }
     if (type == 1 || type == 3) {
-        auto const& sources = component->mSources->mComponents;
+        std::span<CircuitComponentList::Item const> sources;
+        if (type == 1 || view != ConnectionView::To) sources = component->mSources->mComponents;
         // Resolve each source object once. Most can be found directly at mPos.
         std::unordered_map<BaseCircuitComponent const*, BlockPos const*> positions;
         size_t pending = 0;
@@ -191,9 +210,11 @@ std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension& dimension, Bl
         enum Box : unsigned { MainComp = 1, MainPos = 2, AltComp = 4, AltPos = 8, Target = 16, Child = 32 };
         std::unordered_map<BlockPos, unsigned> boxes;
         boxes[pos] |= Target;
-        auto children = graph.mPowerAssociationMap.find(pos);
-        if (children != graph.mPowerAssociationMap.end())
-            for (auto const& child : children->second.mComponents) boxes[child.mPos] |= Child;
+        if (view != ConnectionView::From) {
+            // Association lists are keyed by position and can omit actual consumers.
+            for (auto const& [location, owner] : graph.mAllComponents)
+                if (owner && referencesSource(*owner, component)) boxes[location] |= Child;
+        }
 
         for (auto it = sources.begin(); it != sources.end(); ++it) {
             auto found  = positions.find(it->mComponent);

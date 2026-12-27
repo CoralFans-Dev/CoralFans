@@ -17,6 +17,7 @@
 
 
 #include <string>
+#include <string_view>
 
 namespace coral_fans::commands {
 
@@ -210,21 +211,10 @@ void registerDataCommand(config::CommandConfigStruct& config) {
             else output.error(rst.first);
         });
 
-    // redstone <signal|info|chunk|conn> [blockPos: x y z]
-    ll::command::CommandRegistrar::getInstance(false).tryRegisterRuntimeEnum(
-        "redstoneType",
-        {
-            {"chunk",  0},
-            {"signal", 1},
-            {"info",   2},
-            {"conn",   3},
-    }
-    );
-    dataCommand.runtimeOverload()
-        .text("redstone")
-        .required("redstoneType", ll::command::ParamKind::Enum, "redstoneType")
-        .optional("blockPos", ll::command::ParamKind::BlockPos)
-        .execute([](CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const& self) {
+    // redstone <chunk|signal|info> [blockPos] or redstone conn [from|to] [blockPos]
+    using functions::ConnectionView;
+    auto redstoneHandler = [](bool conn, ConnectionView view = ConnectionView::Both) {
+        return [conn, view](CommandOrigin const& origin, CommandOutput& output, ll::command::RuntimeCommand const& self) {
             using ll::i18n_literals::operator""_tr;
             COMMAND_CHECK_PLAYER
             BlockPos blockPos;
@@ -242,12 +232,32 @@ void registerDataCommand(config::CommandConfigStruct& config) {
             auto rst = functions::showRedstoneComponentsInfo(
                 player->getDimension(),
                 blockPos,
-                self["redstoneType"].get<ll::command::ParamKind::Enum>().index
+                conn ? 3 : self["redstoneType"].get<ll::command::ParamKind::Enum>().index,
+                view
             );
             if (rst.second) {
                 if (!rst.first.empty()) utils::segmentAndSendToPlayer(rst.first, player);
             } else output.error(rst.first);
-        });
+        };
+    };
+    ll::command::CommandRegistrar::getInstance(false).tryRegisterRuntimeEnum(
+        "redstoneType", {{"chunk", 0}, {"signal", 1}, {"info", 2}}
+    );
+    dataCommand.runtimeOverload()
+        .text("redstone")
+        .required("redstoneType", ll::command::ParamKind::Enum, "redstoneType")
+        .optional("blockPos", ll::command::ParamKind::BlockPos)
+        .execute(redstoneHandler(false));
+
+    auto registerConn = [&](std::string_view direction, ConnectionView view) {
+        auto  overload = dataCommand.runtimeOverload();
+        auto& conn     = overload.text("redstone").text("conn");
+        auto& command  = direction.empty() ? conn : conn.text(direction);
+        command.optional("blockPos", ll::command::ParamKind::BlockPos).execute(redstoneHandler(true, view));
+    };
+    registerConn("", ConnectionView::Both);
+    registerConn("from", ConnectionView::From);
+    registerConn("to", ConnectionView::To);
 
     // item nbt [path]
     dataCommand.runtimeOverload()
