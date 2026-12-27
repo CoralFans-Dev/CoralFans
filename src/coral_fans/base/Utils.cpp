@@ -99,14 +99,14 @@ ChunkPos blockPosToChunkPos(BlockPos const& blockPos) {
 
 std::string removeMinecraftPrefix(std::string const& s) { return s.find("minecraft:") == 0 ? s.substr(10) : s; }
 
-void shortHighligntBlock(int dimid, BlockPos const& blockPos, mce::Color const& color, int time) {
+void shortHighligntBlock(int dimid, BlockPos const& blockPos, mce::Color const& color, int time, float padding) {
     auto& mod = CoralFans::getInstance();
     auto  s   = mod.getGeometryGroup()->box(
         dimid,
         {
-            blockPos,
-            {blockPos.x + 1, blockPos.y + 1, blockPos.z + 1}
-    },
+            {blockPos.x - padding, blockPos.y - padding, blockPos.z - padding},
+            {blockPos.x + 1 + padding, blockPos.y + 1 + padding, blockPos.z + 1 + padding}
+        },
         color
     );
     my_schedule::MySchedule::getSchedule().add(

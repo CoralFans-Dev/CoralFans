@@ -20,7 +20,7 @@ ChunkPos blockPosToChunkPos(BlockPos const& blockPos);
 
 std::string removeMinecraftPrefix(std::string const& s);
 
-void shortHighligntBlock(int dimid, BlockPos const& blockPos, mce::Color const& color, int time);
+void shortHighligntBlock(int dimid, BlockPos const& blockPos, mce::Color const& color, int time, float padding = 0);
 
 void sendInventorySwap(Player* player, int slot1, int slot2);
 

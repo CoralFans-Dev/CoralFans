@@ -24,6 +24,8 @@
 
 
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace coral_fans::functions {
 
@@ -100,20 +102,9 @@ std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension& dimension, Bl
     }
     using ll::i18n_literals::operator""_tr;
     auto it = graph.mAllComponents.find(pos);
-    if (it == graph.mAllComponents.end()) return {"translate.data.error.nocircuitcomponent"_tr(), false};
+    if (it == graph.mAllComponents.end() || !it->second)
+        return {"translate.data.error.nocircuitcomponent"_tr(), false};
     auto component = it->second.get();
-    if (type == 1) {
-        // signal
-        std::string retstr = "translate.data.info.redstone.signal.title"_tr(component->getStrength());
-        for (auto& source : component->mSources->mComponents)
-            retstr += "translate.data.info.redstone.signal.info"_tr(
-                source.mPos.toString(),
-                source.mDampening,
-                source.mDirectlyPowered ? "true" : "false",
-                source.mComponent->getStrength()
-            );
-        return {retstr, true};
-    }
     if (type == 2) {
         // info
         auto& blockSource = dimension.getBlockSourceFromMainChunkSource();
@@ -134,25 +125,99 @@ std::pair<std::string, bool> showRedstoneComponentsInfo(Dimension& dimension, Bl
             true
         };
     }
-    if (type == 3) {
-        // conn
-        utils::shortHighligntBlock((DimensionType)dimension.mId, pos, mce::Color::GREEN(), 80); // highlight self
-        auto _it = graph.mPowerAssociationMap.find(pos);
-        if (_it != graph.mPowerAssociationMap.end())
-            for (auto& c : _it->second.mComponents)
-                utils::shortHighligntBlock(
-                    (DimensionType)dimension.mId,
-                    c.mPos,
-                    mce::Color::YELLOW(),
-                    80
-                ); // highlight children
-        for (auto& source : component->mSources->mComponents)
-            utils::shortHighligntBlock(
-                (DimensionType)dimension.mId,
-                source.mPos,
-                mce::Color::RED(),
-                80
-            ); // highlight parents
+    if (type == 1 || type == 3) {
+        auto const& sources = component->mSources->mComponents;
+        // Resolve each source object once. Most can be found directly at mPos.
+        std::unordered_map<BaseCircuitComponent const*, BlockPos const*> positions;
+        size_t pending = 0;
+        for (auto const& source : sources) {
+            if (!source.mComponent) continue;
+            auto [entry, inserted] = positions.try_emplace(source.mComponent, nullptr);
+            if (inserted) ++pending;
+            if (entry->second) continue;
+            auto atPos = graph.mAllComponents.find(source.mPos);
+            if (atPos != graph.mAllComponents.end() && atPos->second.get() == source.mComponent) {
+                entry->second = &atPos->first;
+                --pending;
+            }
+        }
+        if (pending) {
+            for (auto const& [location, owner] : graph.mAllComponents) {
+                auto entry = positions.find(owner.get());
+                if (entry == positions.end() || entry->second) continue;
+                entry->second = &location;
+                if (--pending == 0) break;
+            }
+        }
+
+        // Pick the highest contributing input, keeping the original order on ties.
+        bool const rail = component->getCircuitComponentGroupType() == CircuitComponentType::BaseRailTransporter
+                       || component->getCircuitComponentType() == CircuitComponentType::BaseRailTransporter;
+        auto primary = sources.end();
+        int  best    = -2;
+        for (auto it = sources.begin(); it != sources.end(); ++it) {
+            auto found  = positions.find(it->mComponent);
+            auto actual = found == positions.end() ? nullptr : found->second;
+            int  strength = actual ? it->mComponent->getStrength() : 0;
+            int  power    = strength - it->mDampening;
+            int  score    = !actual ? -1 : (power <= 0 ? 0 : (rail ? it->mData : power));
+            if (score > best) {
+                primary = it;
+                best    = score;
+            }
+        }
+
+        if (type == 1) {
+            std::string result = "translate.data.info.redstone.signal.title"_tr(component->getStrength());
+            auto append = [&](auto const& source) {
+                auto found  = positions.find(source.mComponent);
+                auto actual = found == positions.end() ? nullptr : found->second;
+                result += "translate.data.info.redstone.signal.info"_tr(
+                    actual && *actual != source.mPos ? "!" : "-",
+                    source.mPos.toString(),
+                    actual ? actual->toString() : "?",
+                    source.mDampening,
+                    source.mDirectlyPowered ? "true" : "false",
+                    actual ? std::to_string(source.mComponent->getStrength()) : "?"
+                );
+            };
+            if (primary != sources.end()) append(*primary);
+            for (auto it = sources.begin(); it != sources.end(); ++it)
+                if (it != primary) append(*it);
+            return {result, true};
+        }
+
+        auto const dim = (DimensionType)dimension.mId;
+        enum Box : unsigned { MainComp = 1, MainPos = 2, AltComp = 4, AltPos = 8, Target = 16, Child = 32 };
+        std::unordered_map<BlockPos, unsigned> boxes;
+        boxes[pos] |= Target;
+        auto children = graph.mPowerAssociationMap.find(pos);
+        if (children != graph.mPowerAssociationMap.end())
+            for (auto const& child : children->second.mComponents) boxes[child.mPos] |= Child;
+
+        for (auto it = sources.begin(); it != sources.end(); ++it) {
+            auto found  = positions.find(it->mComponent);
+            auto actual = found == positions.end() ? nullptr : found->second;
+            bool main   = it == primary;
+            if (actual) boxes[*actual] |= main ? MainComp : AltComp;
+            if (!actual || *actual != it->mPos) boxes[it->mPos] |= main ? MainPos : AltPos;
+        }
+
+        // Concentric outlines keep shared positions visible without drawing duplicate boxes.
+        for (auto const& [location, flags] : boxes) {
+            float padding = 0;
+            auto draw = [&](Box role, mce::Color const& color) {
+                if (!(flags & role)) return;
+                utils::shortHighligntBlock(dim, location, color, 80, padding);
+                padding += 0.055f;
+            };
+            draw(MainComp, mce::Color::RED());
+            draw(MainPos, mce::Color::BLUE());
+            draw(AltComp, mce::Color(255, 85, 255));
+            draw(AltPos, mce::Color(85, 255, 255));
+            draw(Target, mce::Color::GREEN());
+            draw(Child, mce::Color::YELLOW());
+        }
         return {"", true};
     }
     return {"", false};

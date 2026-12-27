@@ -537,7 +537,7 @@
                 "redstone": {
                     "signal": {
                         "title": "信号: {}",
-                        "info": "\n - 位置: {} 衰减: {} 直供: {} 信号: {}"
+                        "info": "\n {} pos: {}  comp: {}  衰减: {} 直供: {} 信号: {}"
                     },
                     "info": "§b强度: §a{}§r\n§bSecondaryPowered: §a{}§r\n§bCanConsumePower: §a{}§r\n§bCanStopPower: §a{}§r\n§bIsHalfPulse: §a{}§r\n§bDirection: §a{}§r\n§b比较器输出: §a{}§r"
                 }

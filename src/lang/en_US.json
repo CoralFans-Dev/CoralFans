@@ -431,7 +431,7 @@
                 "redstone": {
                     "signal": {
                         "title": "Signal: {}",
-                        "info": "\n - Pos: {} Dampening: {} DirectlyPowered: {} Signal: {}"
+                        "info": "\n {} pos: {}  comp: {}  Dampening: {} DirectlyPowered: {} Signal: {}"
                     },
                     "info": "§bStrength: §a{}§r\n§bSecondaryPowered: §a{}§r\n§bCanConsumePower: §a{}§r\n§bCanStopPower: §a{}§r\n§bIsHalfPulse: §a{}§r\n§bDirection: §a{}§r\n§bComparatorSignal: §a{}§r"
                 }
